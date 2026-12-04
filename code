@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Blue Tycoon — Fishing Adventure</title>
+  <style>
+    :root {
+      --bg: #061523;
+      --panel: #0d253a;
+      --panel-light: #143654;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --gem: #c084fc;
+      --green: #4ade80;
+      --red: #f87171;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 12px;
+      gap: 10px;
+      user-select: none;
+    }
+    .topbar {
+      width: min(1100px, 100%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      padding: 10px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .stat-pill {
+      background: rgba(0,0,0,0.28);
+      padding: 5px 11px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      background: var(--panel-light);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: #1c4970; transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: #051929; border: none; }
+    button.primary:hover:not(:disabled) { background: #7dd3fc; }
+    button.gold { background: var(--gold); color: #1c1302; border: none; }
+    button.danger { background: #991b1b; border-color: #ef4444; }
+
+    .main-wrap {
+      width: min(1100px, 100%);
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .main-wrap { grid-template-columns: 1fr; }
+    }
+
+    .canvas-box {
+      position: relative;
+      background: #082036;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 780 / 520;
+      display: block;
+    }
+    .hud-overlay {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      font-size: 13px;
+      font-weight: 700;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.75);
+    }
+    .controls-bar {
+      background: rgba(6, 21, 35, 0.9);
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .side-panel {
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 556px;
+      overflow-y: auto;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .tabs button {
+      padding: 6px 4px;
+      font-size: 12px;
+    }
+    .tabs button.active {
+      background: var(--accent);
+      color: #051929;
+    }
+    .card {
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .card-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title { font-weight: 700; font-size: 13px; }
+    .card-sub { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .r-Common { background: #334155; color: #e2e8f0; }
+    .r-Uncommon { background: #14532d; color: #86efac; }
+    .r-Rare { background: #1e3a8a; color: #93c5fd; }
+    .r-Epic { background: #581c87; color: #e9d5ff; }
+    .r-Mythic { background: #78350f; color: #fde68a; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 8, 17, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      width: min(760px, 100%);
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    input[type="text"], input[type="password"], input[type="number"] {
+      background: #061523;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      width: 100%;
+    }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: #0f2e4a;
+      border-left: 4px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="stats">
+      <div class="stat-pill">🪙 <span id="uiCoins">0</span></div>
+      <div class="stat-pill">💎 <span id="uiGems">0</span></div>
+      <div class="stat-pill">⭐ Lv.<span id="uiLevel">1</span> (<span id="uiXp">0</span>/<span id="uiXpNext">100</span>)</div>
+      <div class="stat-pill">🚤 <span id="uiBoat">Wooden Rowboat</span></div>
+      <div class="stat-pill">🌊 <span id="uiZone">Sunlit Pier</span></div>
+    </div>
+    <div class="nav-btns">
+      <button onclick="openModal('dexModal')">📖 Encyclopedia (<span id="uiDexCount">0</span>/16)</button>
+      <button onclick="openModal('questModal')">📜 Quests</button>
+      <button onclick="openModal('saveModal')">💾 Save / Backup</button>
+      <button onclick="openAdmin()">🛡️ Admin</button>
+    </div>
+  </div>
+
+  <div class="main-wrap">
+    <div class="canvas-box">
+      <div class="hud-overlay">
+        <div id="hudActiveBuffs"></div>
+        <div id="hudDepth">Depth: 0m / 180m</div>
+      </div>
+      <canvas id="gameCanvas" width="780" height="520"></canvas>
+      <div class="controls-bar">
+        <span><b>Move Boat:</b> A / D or ← / → &nbsp;|&nbsp; <b>Steer Hook:</b> A / D &nbsp;|&nbsp; <b>Cast / Reel:</b> Space or ↓ or Click</span>
+        <span id="hudHookLoad">Hook: 0 / 1</span>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="tabs">
+        <button class="active" data-tab="upgrades" onclick="switchTab('upgrades', this)">Upgrades</button>
+        <button data-tab="boats" onclick="switchTab('boats', this)">Boats</button>
+        <button data-tab="items" onclick="switchTab('items', this)">Items</button>
+        <button data-tab="zones" onclick="switchTab('zones', this)">Zones</button>
+      </div>
+      <div id="tabContent" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- ENCYCLOPEDIA MODAL -->
+  <div class="modal-backdrop" id="dexModal">
+    <div class="modal">
+      <div class="card-row">
+        <h2>📖 Marine Encyclopedia</h2>
+        <button onclick="closeModal('dexModal')">Close</button>
+      </div>
+      <p class="card-sub">Discover all 16 species and sunken relics across the four ocean zones. Catching new species grants Gems!</p>
+      <div class="grid-2" id="dexGrid"></div>
+    </div>
+  </div>
+
+  <!-- QUESTS MODAL -->
+  <div class="modal-backdrop" id="questModal">
+    <div class="modal">
+      <div class="card-row">
+        <h2>📜 Daily & Career Bounties</h2>
+        <button onclick="closeModal('questModal')">Close</button>
+      </div>
+      <div id="questList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- SAVE MODAL -->
+  <div class="modal-backdrop" id="saveModal">
+    <div class="modal">
+      <div class="card-row">
+        <h2>💾 Save & Cloud Backup Code</h2>
+        <button onclick="closeModal('saveModal')">Close</button>
+      </div>
+      <p class="card-sub">Your progress saves automatically every 10 seconds in your browser. Copy your save string below to back it up or move it between devices.</p>
+      <div class="card-row">
+        <button class="primary" onclick="saveGame(true)">Save Now</button>
+        <button onclick="exportSave()">Generate Export Code</button>
+        <button class="danger" onclick="hardReset()">Reset Progress</button>
+      </div>
+      <input type="text" id="saveCodeBox" placeholder="Exported save code appears here, or paste a code to import..." />
+Use code with caution.
+Import Save Code
+
+🛡️ Developer Admin Panel
+Close
+
+Enter admin access code to unlock developer controls:
+Unlock
+
+
+
+
+Currency & Progression
+
++10,000 Coins
++1M Coins
++100 Gems
++5 Levels
+
+
+
+Unlocks & Encyclopedia
+
+Unlock All Boats
+Max All Upgrades
+Complete Encyclopedia
+
+
+
+Live Spawner & Cheats
+
+Spawn Mythic Fish
+Spawn Sunken Treasure
+Toggle Super Magnet: OFF
+Toggle Hyper Reel: OFF
+
+
+
+
+/* ==================== GAME DATA ==================== */
+const ZONES = [
+{ id: "pier", name: "Sunlit Pier", minBoat: 0, bgTop: "#7dd3fc", waterTop: "#0284c7", waterBot: "#082f49", mult: 1.0, desc: "Calm coastal waters full of starter fish." },
+{ id: "reef", name: "Coral Reef", minBoat: 1, bgTop: "#fde68a", waterTop: "#0d9488", waterBot: "#115e59", mult: 1.8, desc: "Vibrant reefs hiding exotic tropical species." },
+{ id: "trench", name: "Abyssal Trench", minBoat: 2, bgTop: "#94a3b8", waterTop: "#1e3a8a", waterBot: "#090d16", mult: 3.2, desc: "Pitch-dark waters teeming with bioluminescent giants." },
+{ id: "leviathan", name: "Leviathan Deep", minBoat: 3, bgTop: "#fca5a5", waterTop: "#4c1d95", waterBot: "#05020a", mult: 6.0, desc: "Mythic waters ruled by ancient sea monsters." }
+];
+const BOATS = [
+{ id: 0, name: "Wooden Rowboat", cost: 0, speed: 190, capacityBonus: 0, luckBonus: 0, color: "#b45309", desc: "Reliable starter skiff. Unlocks Sunlit Pier." },
+{ id: 1, name: "Twin-Engine Skiff", cost: 650, speed: 260, capacityBonus: 1, luckBonus: 0.08, color: "#0284c7", desc: "+1 Hook Capacity, +8% Luck. Unlocks Coral Reef." },
+{ id: 2, name: "Deep-Sea Trawler", cost: 4200, speed: 320, capacityBonus: 2, luckBonus: 0.18, color: "#dc2626", desc: "+2 Hook Capacity, +18% Luck. Unlocks Abyssal Trench." },
+{ id: 3, name: "Aegis Research Vessel", cost: 22000, speed: 390, capacityBonus: 4, luckBonus: 0.35, color: "#9333ea", desc: "+4 Hook Capacity, +35% Luck. Unlocks Leviathan Deep." }
+];
+const UPGRADE_DEFS = [
+{ id: "lineLen", name: "Line Spool Length", baseCost: 60, scale: 1.55, max: 15, desc: "Reach deeper waters where rare fish swim (+35m/lv)." },
+{ id: "reelSpeed", name: "Turbo Winch", baseCost: 75, scale: 1.55, max: 15, desc: "Drop and reel in your line faster (+14% speed/lv)." },
+{ id: "hookCap", name: "Multi-Hook Rig", baseCost: 180, scale: 1.85, max: 8, desc: "Catch multiple fish in a single cast (+1 fish/lv)." },
+{ id: "rodValue", name: "Master Angler Appraisal", baseCost: 110, scale: 1.65, max: 15, desc: "Sell all catches for more coins (+18% value/lv)." },
+{ id: "luck", name: "Lucky Sonar", baseCost: 140, scale: 1.7, max: 12, desc: "Increases rare, epic & mythic spawn rates (+6%/lv)." }
+];
+const BAITS = [
+{ id: "none", name: "Bare Hook", cost: 0, type: "gear", luck: 0, valueMult: 1, desc: "Standard shiny hook." },
+{ id: "worms", name: "Nightcrawler Bait", cost: 150, type: "gear", luck: 0.12, valueMult: 1.1, desc: "+12% Luck, +10% Fish Value." },
+{ id: "glow", name: "Biolume Lure", cost: 900, type: "gear", luck: 0.25, valueMult: 1.25, desc: "+25% Luck, +25% Fish Value." },
+{ id: "golden", name: "Golden Royal Lure", cost: 5500, type: "gear", luck: 0.45, valueMult: 1.5, desc: "+45% Luck, +50% Fish Value." }
+];
+const CONSUMABLES = [
+{ id: "frenzy", name: "Feeding Frenzy Chum", cost: 120, currency: "coins", duration: 25, desc: "Doubles fish spawn rate for 25s!" },
+{ id: "magnet", name: "Magnetic Hook Coil", cost: 200, currency: "coins", duration: 25, desc: "Pulls nearby fish onto your hook for 25s!" },
+{ id: "doubleCoins", name: "Golden Tide Blessing", cost: 5, currency: "gems", duration: 35, desc: "2x Coins from all catches for 35s!" }
+];
+const SPECIES = [
+{ id: "minnow", name: "Silver Minnow", rarity: "Common", zones: ["pier","reef"], minDepth: 0, baseVal: 12, weight: [0.2, 0.8], speed: 85, w: 26, h: 12, color: "#cbd5e1" },
+{ id: "clownfish", name: "Coral Clownfish", rarity: "Common", zones: ["pier","reef"], minDepth: 20, baseVal: 22, weight: [0.4, 1.4], speed: 75, w: 28, h: 15, color: "#fb923c" },
+{ id: "mackerel", name: "Striped Mackerel", rarity: "Common", zones: ["pier","reef","trench"], minDepth: 40, baseVal: 34, weight: [1.2, 4.5], speed: 105, w: 38, h: 14, color: "#38bdf8" },
+{ id: "puffer", name: "Spiky Puffer", rarity: "Uncommon", zones: ["pier","reef"], minDepth: 50, baseVal: 48, weight: [1.0, 3.2], speed: 55, w: 30, h: 26, color: "#facc15" },
+{ id: "tuna", name: "Bluefin Tuna", rarity: "Uncommon", zones: ["pier","reef","trench"], minDepth: 90, baseVal: 85, weight:, speed: 125, w: 54, h: 22, color: "#2563eb" },
+{ id: "octopus", name: "Reef Octopus", rarity: "Uncommon", zones: ["reef","trench"], minDepth: 80, baseVal: 110, weight:, speed: 65, w: 38, h: 30, color: "#f43f5e" },
+{ id: "swordfish", name: "Azure Swordfish", rarity: "Rare", zones: ["reef","trench","leviathan"], minDepth: 140, baseVal: 210, weight:, speed: 155, w: 68, h: 20, color: "#60a5fa" },
+{ id: "angler", name: "Abyssal Anglerfish", rarity: "Rare", zones: ["trench","leviathan"], minDepth: 190, baseVal: 320, weight:, speed: 60, w: 42, h: 30, color: "#a855f7" },
+{ id: "manta", name: "Royal Manta Ray", rarity: "Rare", zones: ["reef","trench","leviathan"], minDepth: 160, baseVal: 380, weight:, speed: 80, w: 64, h: 26, color: "#14b8a6" },
+{ id: "shark", name: "Great White Shark", rarity: "Epic", zones: ["trench","leviathan"], minDepth: 230, baseVal: 680, weight:, speed: 135, w: 82, h: 30, color: "#94a3b8" },
+{ id: "oarfish", name: "Neon Oarfish", rarity: "Epic", zones: ["trench","leviathan"], minDepth: 270, baseVal: 920, weight:, speed: 95, w: 92, h: 16, color: "#f472b6" },
+{ id: "chest", name: "Sunken Pirate Chest", rarity: "Epic", zones: ["pier","reef","trench","leviathan"], minDepth: 110, baseVal: 550, weight:, speed: 20, w: 34, h: 26, color: "#f59e0b", isChest: true },
+{ id: "kraken", name: "Juvenile Kraken", rarity: "Mythic", zones: ["leviathan"], minDepth: 320, baseVal: 2200, weight:, speed: 90, w: 76, h: 44, color: "#c084fc" },
+{ id: "megalodon", name: "Elder Megalodon", rarity: "Mythic", zones: ["leviathan"], minDepth: 360, baseVal: 3400, weight:, speed: 120, w: 105, h: 38, color: "#ef4444" },
+{ id: "leviathan", name: "Celestial Leviathan", rarity: "Mythic", zones: ["leviathan"], minDepth: 410, baseVal: 5200, weight:, speed: 105, w: 116, h: 34, color: "#fde047" },
+{ id: "relic", name: "Crown of Atlantis", rarity: "Mythic", zones: ["trench","leviathan"], minDepth: 340, baseVal: 4500, weight:, speed: 18, w: 30, h: 24, color: "#34d399", isChest: true }
+];
+/* ==================== STATE & SAVE ==================== */
+const SAVE_KEY = "deepBlueTycoonSave_v1";
+function defaultSave() {
+return {
+coins: 50,
+gems: 5,
+xp: 0,
+level: 1,
+boatId: 0,
+ownedBoats:,
+zoneId: "pier",
+upgrades: { lineLen: 0, reelSpeed: 0, hookCap: 0, rodValue: 0, luck: 0 },
+equippedBait: "none",
+ownedBaits: ["none"],
+dex: {}, // id -> { count, maxWeight }
+totalCaught: 0,
+questsClaimed: []
+};
+}
+let save = loadGame();
+let adminUnlocked = false;
+let cheats = { superMagnet: false, hyperReel: false };
+function loadGame() {
+try {
+const raw = localStorage.getItem(SAVE_KEY);
+if (!raw) return defaultSave();
+return Object.assign(defaultSave(), JSON.parse(raw));
+} catch {
+return defaultSave();
+}
+}
+function saveGame(notify = false) {
+localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+if (notify) showToast("Game saved!");
+}
+function exportSave() {
+const code = btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+document.getElementById("saveCodeBox").value = code;
+showToast("Save code generated! Copy it somewhere safe.");
+}
+function importSave() {
+try {
+const code = document.getElementById("saveCodeBox").value.trim();
+const parsed = JSON.parse(decodeURIComponent(escape(atob(code))));
+save = Object.assign(defaultSave(), parsed);
+saveGame(false);
+refreshUI();
+showToast("Save imported successfully!");
+} catch {
+showToast("Invalid save code!");
+}
+}
+function hardReset() {
+if (!confirm("Are you sure you want to wipe all save data?")) return;
+save = defaultSave();
+saveGame(false);
+resetEntities();
+refreshUI();
+showToast("Progress reset.");
+}
+/* ==================== DERIVED STATS ==================== */
+function getMaxDepthMeters() {
+return 180 + save.upgrades.lineLen * 35;
+}
+function getHookCapacity() {
+return 1 + save.upgrades.hookCap + BOATS[save.boatId].capacityBonus;
+}
+function getReelSpeedMult() {
+return (1 + save.upgrades.reelSpeed * 0.14) * (cheats.hyperReel ? 3 : 1);
+}
+function getLuckBonus() {
+const bait = BAITS.find(b => b.id === save.equippedBait) || BAITS[0];
+return save.upgrades.luck * 0.06 + BOATS[save.boatId].luckBonus + bait.luck;
+}
+function getValueMult() {
+const bait = BAITS.find(b => b.id === save.equippedBait) || BAITS[0];
+const zone = ZONES.find(z => z.id === save.zoneId) || ZONES[0];
+const buffMult = runtime.buffs.doubleCoins > 0 ? 2 : 1;
+return (1 + save.upgrades.rodValue * 0.18) * bait.valueMult * zone.mult * buffMult;
+}
+/* ==================== RUNTIME ENGINE ==================== */
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const WATER_Y = 115;
+const runtime = {
+boatX: 390,
+hook: { x: 390, depthM: 0, phase: "idle", caught: [] },
+fish: [],
+popups: [],
+bubbles: [],
+buffs: { frenzy: 0, magnet: 0, doubleCoins: 0 },
+spawnTimer: 0,
+keys: {},
+lastTime: performance.now()
+};
+function resetEntities() {
+runtime.fish = [];
+runtime.hook = { x: runtime.boatX, depthM: 0, phase: "idle", caught: [] };
+for (let i = 0; i < 12; i++) spawnFish(true);
+}
+function spawnFish(randomX = false, forceRarity = null, forceChest = false) {
+const maxD = getMaxDepthMeters();
+const luck = getLuckBonus();
+let pool = SPECIES.filter(s => s.zones.includes(save.zoneId) && s.minDepth <= maxD + 40);
+if (forceChest) pool = SPECIES.filter(s => s.isChest);
+else if (forceRarity) pool = SPECIES.filter(s => s.rarity === forceRarity);
+if (pool.length === 0) pool = [SPECIES[0]];
+const weights = {
+Common: 55,
+Uncommon: 28 + luck * 20,
+Rare: 12 + luck * 28,
+Epic: 4 + luck * 22,
+Mythic: 1 + luck * 14
+};
+let totalW = 0;
+const weighted = pool.map(s => {
+const w = weights[s.rarity] || 10;
+totalW += w;
+return { s, w };
+});
+let r = Math.random() * totalW;
+let chosen = weighted[0].s;
+for (const item of weighted) {
+r -= item.w;
+if (r <= 0) { chosen = item.s; break; }
+}
+const dir = Math.random() < 0.5 ? 1 : -1;
+const minD = Math.max(15, chosen.minDepth);
+const depthM = minD + Math.random() * Math.max(25, maxD - minD);
+const weightKg = +(chosen.weight[0] + Math.random() * (chosen.weight[1] - chosen.weight[0])).toFixed(2);
+runtime.fish.push({
+species: chosen,
+x: randomX ? 40 + Math.random() * (canvas.width - 80) : (dir === 1 ? -80 : canvas.width + 80),
+depthM,
+dir,
+speed: chosen.speed * (0.85 + Math.random() * 0.35) * dir,
+weightKg,
+wobble: Math.random() * 6.28
+});
+}
+function addPopup(x, y, text, color) {
+runtime.popups.push({ x, y, text, color, life: 1.2 });
+}
+function triggerCastOrReel() {
+const h = runtime.hook;
+if (h.phase === "idle") {
+h.phase = "dropping";
+} else if (h.phase === "dropping" && h.depthM > 12) {
+h.phase = "reeling";
+}
+}
+function gainXp(amount) {
+save.xp += amount;
+let needed = save.level * 100;
+while (save.xp >= needed) {
+save.xp -= needed;
+save.level++;
+save.gems += 2;
+showToast(Level Up! Lv.${save.level} (+2 💎));
+needed = save.level * 100;
+}
+}
+function update(dt) {
+// Buff countdowns
+for (const k of Object.keys(runtime.buffs)) {
+if (runtime.buffs[k] > 0) runtime.buffs[k] = Math.max(0, runtime.buffs[k] - dt);
+}
+const left = runtime.keys["ArrowLeft"] || runtime.keys["KeyA"];
+const right = runtime.keys["ArrowRight"] || runtime.keys["KeyD"];
+const boat = BOATS[save.boatId];
+const h = runtime.hook;
+if (h.phase === "idle") {
+if (left) runtime.boatX -= boat.speed * dt;
+if (right) runtime.boatX += boat.speed * dt;
+runtime.boatX = Math.max(60, Math.min(canvas.width - 60, runtime.boatX));
+h.x = runtime.boatX + 26;
+h.depthM = 0;
+} else {
+const steerSpeed = 190;
+if (left) h.x -= steerSpeed * dt;
+if (right) h.x += steerSpeed * dt;
+h.x = Math.max(24, Math.min(canvas.width - 24, h.x));
+const maxD = getMaxDepthMeters();
+const speedMult = getReelSpeedMult();
+if (h.phase === "dropping") {
+h.depthM += 115 * speedMult * dt;
+if (h.depthM >= maxD) {
+h.depthM = maxD;
+h.phase = "reeling";
+}
+} else if (h.phase === "reeling") {
+const weightDrag = Math.max(0.55, 1 - h.caught.length * 0.06);
+h.depthM -= 145 * speedMult * weightDrag * dt;
+if (h.depthM <= 0) {
+h.depthM = 0;
+h.phase = "idle";
+cashInCatch();
+}
+}
+}
+// Spawn fish
+const maxFish = runtime.buffs.frenzy > 0 ? 22 : 14;
+const spawnInterval = runtime.buffs.frenzy > 0 ? 0.45 : 0.95;
+runtime.spawnTimer += dt;
+if (runtime.spawnTimer >= spawnInterval && runtime.fish.length < maxFish) {
+runtime.spawnTimer = 0;
+spawnFish(false);
+}
+// Camera scroll depth
+const maxD = getMaxDepthMeters();
+const visibleDepthSpan = 180;
+const camTopDepth = Math.max(0, Math.min(maxD - visibleDepthSpan + 30, h.depthM - visibleDepthSpan * 0.45));
+const hookScreenY = WATER_Y + ((h.depthM - camTopDepth) / visibleDepthSpan) * (canvas.height - WATER_Y);
+// Update fish & collision
+const cap = getHookCapacity();
+const magnetActive = runtime.buffs.magnet > 0 || cheats.superMagnet;
+for (let i = runtime.fish.length - 1; i >= 0; i--) {
+const f = runtime.fish[i];
+f.wobble += dt * 4.5;
+f.x += f.speed * dt;
+const fishScreenY = WATER_Y + ((f.depthM - camTopDepth) / visibleDepthSpan) * (canvas.height - WATER_Y);
+if ((h.phase === "dropping" || h.phase === "reeling") && h.caught.length < cap) {
+const dx = h.x - f.x;
+const dy = hookScreenY - fishScreenY;
+const dist = Math.hypot(dx, dy);
+if (magnetActive && dist < 135) {
+f.x += (dx / (dist || 1)) * 220 * dt;
+f.depthM += ((h.depthM - f.depthM) / (dist || 1)) * 95 * dt;
+}
+if (Math.abs(dx) < f.species.w * 0.55 + 10 && Math.abs(dy) < f.species.h * 0.55 + 10) {
+h.caught.push(f);
+runtime.fish.splice(i, 1);
+addPopup(h.x, hookScreenY - 12, ${f.species.name}!, "#38bdf8");
+if (h.caught.length >= cap) h.phase = "reeling";
+continue;
+}
+}
+if (f.x < -140 || f.x > canvas.width + 140) {
+runtime.fish.splice(i, 1);
+}
+}
+// Popups
+for (let i = runtime.popups.length - 1; i >= 0; i--) {
+runtime.popups[i].y -= 28 * dt;
+runtime.popups[i].life -= dt;
+if (runtime.popups[i].life <= 0) runtime.popups.splice(i, 1);
+}
+// HUD text
+document.getElementById("hudDepth").textContent = Depth: ${Math.floor(h.depthM)}m / ${maxD}m;
+document.getElementById("hudHookLoad").textContent = Hook: ${h.caught.length} / ${cap};
+const activeBuffs = [];
+if (runtime.buffs.frenzy > 0) activeBuffs.push(🔥 Frenzy ${Math.ceil(runtime.buffs.frenzy)}s);
+if (runtime.buffs.magnet > 0) activeBuffs.push(🧲 Magnet ${Math.ceil(runtime.buffs.magnet)}s);
+if (runtime.buffs.doubleCoins > 0) activeBuffs.push(✨ 2x Coins ${Math.ceil(runtime.buffs.doubleCoins)}s);
+document.getElementById("hudActiveBuffs").textContent = activeBuffs.join("  |  ");
+}
+function cashInCatch() {
+const caught = runtime.hook.caught;
+if (caught.length === 0) return;
+let totalCoins = 0;
+let totalXp = 0;
+let newDiscoveries = 0;
+for (const f of caught) {
+const val = Math.round(f.species.baseVal * getValueMult() * (0.9 + (f.weightKg / f.species.weight[1]) * 0.35));
+totalCoins += val;
+totalXp += Math.max(8, Math.round(f.species.baseVal * 0.25));
+save.totalCaught++;
+if (!save.dex[f.species.id]) {
+save.dex[f.species.id] = { count: 1, maxWeight: f.weightKg };
+newDiscoveries++;
+save.gems += 3;
+} else {
+save.dex[f.species.id].count++;
+if (f.weightKg > save.dex[f.species.id].maxWeight) {
+save.dex[f.species.id].maxWeight = f.weightKg;
+}
+}
+}
+save.coins += totalCoins;
+gainXp(totalXp);
+addPopup(runtime.boatX, WATER_Y - 22, +${totalCoins} 🪙 (${caught.length} caught), "#4ade80");
+if (newDiscoveries > 0) {
+showToast(New Encyclopedia Discovery! (+${newDiscoveries * 3} 💎));
+}
+runtime.hook.caught = [];
+refreshUI();
+}
+/* ==================== RENDERING ==================== */
+function drawFishShape(f, x, y) {
+const s = f.species;
+ctx.save();
+ctx.translate(x, y);
+if (s.isChest) {
+ctx.fillStyle = s.color;
+ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+ctx.strokeStyle = "#fef08a";
+ctx.lineWidth = 2;
+ctx.strokeRect(-s.w / 2, -s.h / 2, s.w, s.h);
+ctx.fillStyle = "#fef08a";
+ctx.fillRect(-4, -3, 8, 6);
+} else {
+ctx.scale(f.dir, 1);
+ctx.fillStyle = s.color;
+ctx.beginPath();
+ctx.ellipse(0, 0, s.w / 2, s.h / 2, 0, 0, Math.PI * 2);
+ctx.fill();
+// Tail
+ctx.beginPath();
+ctx.moveTo(-s.w / 2 + 2, 0);
+ctx.lineTo(-s.w / 2 - 11, -s.h / 2.2);
+ctx.lineTo(-s.w / 2 - 11, s.h / 2.2);
+ctx.closePath();
+ctx.fill();
+// Eye
+ctx.fillStyle = "#061523";
+ctx.beginPath();
+ctx.arc(s.w / 3.5, -s.h * 0.12, Math.max(2, s.h * 0.11), 0, Math.PI * 2);
+ctx.fill();
+}
+ctx.restore();
+}
+function draw() {
+const zone = ZONES.find(z => z.id === save.zoneId) || ZONES[0];
+const boat = BOATS[save.boatId];
+const h = runtime.hook;
+const maxD = getMaxDepthMeters();
+const visibleDepthSpan = 180;
+const camTopDepth = Math.max(0, Math.min(maxD - visibleDepthSpan + 30, h.depthM - visibleDepthSpan * 0.45));
+const surfaceScreenY = WATER_Y - (camTopDepth / visibleDepthSpan) * (canvas.height - WATER_Y);
+// Background water gradient
+const seaGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+seaGrad.addColorStop(0, zone.waterTop);
+seaGrad.addColorStop(1, zone.waterBot);
+ctx.fillStyle = seaGrad;
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+// Sky & Boat if surface visible
+if (surfaceScreenY > -40) {
+const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(1, surfaceScreenY));
+skyGrad.addColorStop(0, zone.bgTop);
+skyGrad.addColorStop(1, "#f8fafc");
+ctx.fillStyle = skyGrad;
+ctx.fillRect(0, 0, canvas.width, Math.max(0, surfaceScreenY));
+// Waterline
+ctx.strokeStyle = "rgba(255,255,255,0.65)";
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(0, surfaceScreenY);
+ctx.lineTo(canvas.width, surfaceScreenY);
+ctx.stroke();
+// Boat hull
+ctx.fillStyle = boat.color;
+ctx.beginPath();
+ctx.moveTo(runtime.boatX - 54, surfaceScreenY - 18);
+ctx.lineTo(runtime.boatX + 54, surfaceScreenY - 18);
+ctx.lineTo(runtime.boatX + 38, surfaceScreenY + 4);
+ctx.lineTo(runtime.boatX - 38, surfaceScreenY + 4);
+ctx.closePath();
+ctx.fill();
+// Cabin / Mast
+ctx.fillStyle = "#f8fafc";
+ctx.fillRect(runtime.boatX - 18, surfaceScreenY - 34, 26, 16);
+ctx.strokeStyle = "#cbd5e1";
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(runtime.boatX + 18, surfaceScreenY - 18);
+ctx.lineTo(runtime.boatX + 34, surfaceScreenY - 46);
+ctx.stroke();
+}
+// Depth markers
+ctx.fillStyle = "rgba(255,255,255,0.22)";
+ctx.font = "11px system-ui, sans-serif";
+ctx.textAlign = "left";
+for (let d = 50; d <= maxD; d += 50) {
+const sy = WATER_Y + ((d - camTopDepth) / visibleDepthSpan) * (canvas.height - WATER_Y);
+if (sy > 20 && sy < canvas.height - 10) {
+ctx.fillText(— ${d}m, 10, sy);
+}
+}
+// Fish
+for (const f of runtime.fish) {
+const sy = WATER_Y + ((f.depthM - camTopDepth) / visibleDepthSpan) * (canvas.height - WATER_Y) + Math.sin(f.wobble) * 4;
+if (sy > -40 && sy < canvas.height + 40) {
+drawFishShape(f, f.x, sy);
+}
+}
+// Fishing Line & Hook
+const hookScreenY = WATER_Y + ((h.depthM - camTopDepth) / visibleDepthSpan) * (canvas.height - WATER_Y);
+const rodTipX = runtime.boatX + 34;
+const rodTipY = surfaceScreenY - 46;
+ctx.strokeStyle = "#f8fafc";
+ctx.lineWidth = 1.8;
+ctx.beginPath();
+ctx.moveTo(rodTipX, rodTipY);
+ctx.lineTo(h.x, hookScreenY);
+ctx.stroke();
+// Magnet aura
+if (runtime.buffs.magnet > 0 || cheats.superMagnet) {
+ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.arc(h.x, hookScreenY, 55, 0, Math.PI * 2);
+ctx.stroke();
+}
+// Hook J-shape
+ctx.strokeStyle = "#fde047";
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.arc(h.x, hookScreenY + 5, 7, 0, Math.PI * 1.2);
+ctx.stroke();
+// Caught fish dangling on hook
+h.caught.forEach((cf, idx) => {
+drawFishShape(cf, h.x + (idx % 2 === 0 ? -6 : 6), hookScreenY + 14 + idx * 10);
+});
+// Floating popups
+for (const p of runtime.popups) {
+ctx.globalAlpha = Math.max(0, p.life);
+ctx.fillStyle = p.color;
+ctx.font = "bold 15px system-ui, sans-serif";
+ctx.textAlign = "center";
+ctx.fillText(p.text, p.x, p.y);
+ctx.globalAlpha = 1;
+}
+}
+function loop(now) {
+const dt = Math.min(0.05, (now - runtime.lastTime) / 1000);
+runtime.lastTime = now;
+update(dt);
+draw();
+requestAnimationFrame(loop);
+}
+/* ==================== UI & SHOP TABS ==================== */
+let currentTab = "upgrades";
+function switchTab(tab, btn) {
+currentTab = tab;
+document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+if (btn) btn.classList.add("active");
+renderSidePanel();
+}
+function renderSidePanel() {
+const container = document.getElementById("tabContent");
+container.innerHTML = "";
+if (currentTab === "upgrades") {
+for (const u of UPGRADE_DEFS) {
+const lv = save.upgrades[u.id];
+const maxed = lv >= u.max;
+const cost = Math.round(u.baseCost * Math.pow(u.scale, lv));
+const div = document.createElement("div");
+div.className = "card";
+div.innerHTML = <div class="card-row"> <span class="card-title">${u.name}</span> <span class="badge r-Rare">Lv.${lv}/${u.max}</span> </div> <div class="card-sub">${u.desc}</div> <button class="gold" ${maxed || save.coins < cost ? "disabled" : ""} onclick="buyUpgrade('${u.id}')"> ${maxed ? "MAXED" :Upgrade (${cost.toLocaleString()} 🪙)} </button> ;
+container.appendChild(div);
+}
+} else if (currentTab === "boats") {
+for (const b of BOATS) {
+const owned = save.ownedBoats.includes(b.id);
+const equipped = save.boatId === b.id;
+const div = document.createElement("div");
+div.className = "card";
+div.innerHTML = <div class="card-row"> <span class="card-title">${b.name}</span> <span class="badge ${equipped ? "r-Uncommon" : "r-Common"}">${equipped ? "Equipped" : owned ? "Owned" : "Locked"}</span> </div> <div class="card-sub">${b.desc}</div> <button class="${owned ? "primary" : "gold"}" ${equipped || (!owned && save.coins < b.cost) ? "disabled" : ""} onclick="selectOrBuyBoat(${b.id})"> ${equipped ? "Active Vessel" : owned ? "Board Vessel" :Buy (${b.cost.toLocaleString()} 🪙)} </button> ;
+container.appendChild(div);
+}
+} else if (currentTab === "items") {
+// Consumables
+for (const c of CONSUMABLES) {
+const canAfford = c.currency === "coins" ? save.coins >= c.cost : save.gems >= c.cost;
+const div = document.createElement("div");
+div.className = "card";
+div.innerHTML = <div class="card-row"> <span class="card-title">${c.name}</span> <span class="badge r-Epic">Boost</span> </div> <div class="card-sub">${c.desc}</div> <button class="primary" ${!canAfford ? "disabled" : ""} onclick="useConsumable('${c.id}')"> Activate (${c.cost} ${c.currency === "coins" ? "🪙" : "💎"}) </button>;
+container.appendChild(div);
+}
+// Baits
+for (const b of BAITS) {
+const owned = save.ownedBaits.includes(b.id);
+const equipped = save.equippedBait === b.id;
+const div = document.createElement("div");
+div.className = "card";
+div.innerHTML = <div class="card-row"> <span class="card-title">${b.name}</span> <span class="badge r-Rare">Lure</span> </div> <div class="card-sub">${b.desc}</div> <button class="${owned ? "primary" : "gold"}" ${equipped || (!owned && save.coins < b.cost) ? "disabled" : ""} onclick="selectOrBuyBait('${b.id}')"> ${equipped ? "Equipped" : owned ? "Equip Lure" :Buy (${b.cost.toLocaleString()} 🪙)} </button> ;
+container.appendChild(div);
+}
+} else if (currentTab === "zones") {
+for (const z of ZONES) {
+const unlocked = save.ownedBoats.includes(z.minBoat);
+const active = save.zoneId === z.id;
+const div = document.createElement("div");
+div.className = "card";
+div.innerHTML = <div class="card-row"> <span class="card-title">${z.name}</span> <span class="badge r-Mythic">${z.mult}x Value</span> </div> <div class="card-sub">${z.desc}</div> <button class="primary" ${!unlocked || active ? "disabled" : ""} onclick="travelZone('${z.id}')"> ${active ? "Currently Here" : unlocked ? "Sail Here" :Requires ${BOATS[z.minBoat].name}} </button> ;
+container.appendChild(div);
+}
+}
+}
+function buyUpgrade(id) {
+const u = UPGRADE_DEFS.find(x => x.id === id);
+const lv = save.upgrades[id];
+const cost = Math.round(u.baseCost * Math.pow(u.scale, lv));
+if (lv >= u.max || save.coins < cost) return;
+save.coins -= cost;
+save.upgrades[id]++;
+refreshUI();
+showToast(Upgraded ${u.name} to Lv.${save.upgrades[id]}!);
+}
+function selectOrBuyBoat(id) {
+const b = BOATS[id];
+if (!save.ownedBoats.includes(id)) {
+if (save.coins < b.cost) return;
+save.coins -= b.cost;
+save.ownedBoats.push(id);
+showToast(Purchased ${b.name}!);
+}
+save.boatId = id;
+refreshUI();
+}
+function selectOrBuyBait(id) {
+const b = BAITS.find(x => x.id === id);
+if (!save.ownedBaits.includes(id)) {
+if (save.coins < b.cost) return;
+save.coins -= b.cost;
+save.ownedBaits.push(id);
+showToast(Bought ${b.name}!);
+}
+save.equippedBait = id;
+refreshUI();
+}
+function useConsumable(id) {
+const c = CONSUMABLES.find(x => x.id === id);
+if (c.currency === "coins") {
+if (save.coins < c.cost) return;
+save.coins -= c.cost;
+} else {
+if (save.gems < c.cost) return;
+save.gems -= c.cost;
+}
+runtime.buffs[id] += c.duration;
+refreshUI();
+showToast(${c.name} activated!);
+}
+function travelZone(id) {
+save.zoneId = id;
+resetEntities();
+refreshUI();
+showToast(Sailed to ${ZONES.find(z => z.id === id).name}!);
+}
+/* ==================== MODALS & QUESTS ==================== */
+const QUEST_DEFS = [
+{ id: "q1", title: "First Catch", desc: "Catch 5 fish or relics.", check: () => save.totalCaught >= 5, rewardGems: 3 },
+{ id: "q2", title: "Seasoned Angler", desc: "Catch 50 total fish.", check: () => save.totalCaught >= 50, rewardGems: 8 },
+{ id: "q3", title: "Collector", desc: "Discover 8 species in the Encyclopedia.", check: () => Object.keys(save.dex).length >= 8, rewardGems: 12 },
+{ id: "q4", title: "Deep Explorer", desc: "Own the Deep-Sea Trawler.", check: () => save.ownedBoats.includes(2), rewardGems: 15 },
+{ id: "q5", title: "Ocean Master", desc: "Complete all 16 Encyclopedia entries.", check: () => Object.keys(save.dex).length >= 16, rewardGems: 50 }
+];
+function renderDex() {
+const grid = document.getElementById("dexGrid");
+grid.innerHTML = "";
+for (const s of SPECIES) {
+const entry = save.dex[s.id];
+const div = document.createElement("div");
+div.className = "card";
+div.innerHTML = <div class="card-row"> <span class="card-title">${entry ? s.name : "??? Unknown"}</span> <span class="badge r-${s.rarity}">${s.rarity}</span> </div> <div class="card-sub"> ${entry ?Caught: ${entry.count} | Best: ${entry.maxWeight} kg
+Base Value: ${s.baseVal} 🪙 | Min Depth: ${s.minDepth}m:Zones: ${s.zones.join(", ")} | Min Depth: ${s.minDepth}m} </div> ;
+grid.appendChild(div);
+}
+}
+function renderQuests() {
+const list = document.getElementById("questList");
+list.innerHTML = "";
+for (const q of QUEST_DEFS) {
+const done = q.check();
+const claimed = save.questsClaimed.includes(q.id);
+const div = document.createElement("div");
+div.className = "card";
+div.innerHTML = <div class="card-row"> <span class="card-title">${q.title}</span> <span class="badge ${claimed ? "r-Uncommon" : done ? "r-Mythic" : "r-Common"}">${claimed ? "Claimed" : done ? "Ready!" : "In Progress"}</span> </div> <div class="card-sub">${q.desc} — Reward: <b>+${q.rewardGems} 💎</b></div> <button class="gold" ${!done || claimed ? "disabled" : ""} onclick="claimQuest('${q.id}', ${q.rewardGems})"> ${claimed ? "Completed" : done ? "Claim Reward" : "Locked"} </button>;
+list.appendChild(div);
+}
+}
+function claimQuest(id, gems) {
+if (save.questsClaimed.includes(id)) return;
+save.questsClaimed.push(id);
+save.gems += gems;
+refreshUI();
+renderQuests();
+showToast(Quest claimed! +${gems} 💎);
+}
+function openModal(id) {
+if (id === "dexModal") renderDex();
+if (id === "questModal") renderQuests();
+document.getElementById(id).classList.add("open");
+}
+function closeModal(id) {
+document.getElementById(id).classList.remove("open");
+}
+/* ==================== ADMIN PANEL ==================== */
+function openAdmin() {
+openModal("adminModal");
+if (adminUnlocked) {
+document.getElementById("adminLockView").style.display = "none";
+document.getElementById("adminControlsView").style.display = "flex";
+}
+}
+function verifyAdmin() {
+const val = document.getElementById("adminPassInput").value.trim();
+if (val === "tunafishing7") {
+adminUnlocked = true;
+document.getElementById("adminLockView").style.display = "none";
+document.getElementById("adminControlsView").style.display = "flex";
+showToast("Admin Panel Unlocked!");
+} else {
+showToast("Incorrect admin code.");
+}
+}
+function adminAction(type, val) {
+if (!adminUnlocked) return;
+if (type === "coins") save.coins += val;
+if (type === "gems") save.gems += val;
+if (type === "level") { save.level += val; }
+if (type === "unlockBoats") {
+save.ownedBoats =;
+save.boatId = 3;
+}
+if (type === "maxUpgrades") {
+for (const u of UPGRADE_DEFS) save.upgrades[u.id] = u.max;
+}
+if (type === "completeDex") {
+for (const s of SPECIES) {
+if (!save.dex[s.id]) save.dex[s.id] = { count: 1, maxWeight: s.weight[1] };
+}
+}
+if (type === "spawnMythic") spawnFish(true, "Mythic", false);
+if (type === "spawnChest") spawnFish(true, null, true);
+if (type === "toggleMagnet") {
+cheats.superMagnet = !cheats.superMagnet;
+document.getElementById("btnGodMagnet").textContent = Toggle Super Magnet: ${cheats.superMagnet ? "ON" : "OFF"};
+}
+if (type === "toggleSpeed") {
+cheats.hyperReel = !cheats.hyperReel;
+document.getElementById("btnGodSpeed").textContent = Toggle Hyper Reel: ${cheats.hyperReel ? "ON" : "OFF"};
+}
+refreshUI();
+showToast(Admin action executed: ${type});
+}
+/* ==================== REFRESH & EVENTS ==================== */
+function refreshUI() {
+document.getElementById("uiCoins").textContent = save.coins.toLocaleString();
+document.getElementById("uiGems").textContent = save.gems.toLocaleString();
+document.getElementById("uiLevel").textContent = save.level;
+document.getElementById("uiXp").textContent = save.xp;
+document.getElementById("uiXpNext").textContent = save.level * 100;
+document.getElementById("uiBoat").textContent = BOATS[save.boatId].name;
+document.getElementById("uiZone").textContent = ZONES.find(z => z.id === save.zoneId).name;
+document.getElementById("uiDexCount").textContent = Object.keys(save.dex).length;
+renderSidePanel();
+}
+let toastTimer;
+function showToast(msg) {
+const el = document.getElementById("toast");
+el.textContent = msg;
+el.classList.add("show");
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+window.addEventListener("keydown", (e) => {
+if (document.activeElement.tagName === "INPUT") return;
+if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+e.preventDefault();
+}
+runtime.keys[e.code] = true;
+if (e.code === "Space" || e.code === "ArrowDown" || e.code === "KeyS") {
+triggerCastOrReel();
+}
+if (e.key === "`") openAdmin();
+});
+window.addEventListener("keyup", (e) => {
+runtime.keys[e.code] = false;
+});
+canvas.addEventListener("click", triggerCastOrReel);
+// Auto-save loop
+setInterval(() => saveGame(false), 10000);
+resetEntities();
+refreshUI();
+requestAnimationFrame(loop);
